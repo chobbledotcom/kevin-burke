@@ -13,6 +13,7 @@ link_order: 10.7
 These free tools help with the jobs I do every day for bouncy castle, party and event hire businesses. They run in your browser, so there's nothing to sign up for and nothing you type is sent anywhere.
 
 <div class="kb-tool-list">
+<a href="/markdown-to-text/"><span class="kb-tl-new">New</span><span class="kb-tl-title">Markdown to text converter</span><span class="kb-tl-desc">Turn text from ChatGPT, Claude or a website builder into clean plain text for Google posts, Facebook and emails, with no stray asterisks or hashes.</span><span class="kb-tl-go">Open the tool →</span></a>
 <a href="/local-business-schema-generator/"><span class="kb-tl-new">New</span><span class="kb-tl-title">Local business schema generator</span><span class="kb-tl-desc">Fill in your details and get ready-to-paste structured data code with your service areas, phone number, hours and social links.</span><span class="kb-tl-go">Open the tool →</span></a>
 <a href="/word-counter/"><span class="kb-tl-new">New</span><span class="kb-tl-title">Word counter</span><span class="kb-tl-desc">Count words and characters, check readability and your most-used words, and test text against Google Business Profile limits.</span><span class="kb-tl-go">Open the tool →</span></a>
 <a href="/find-and-replace/"><span class="kb-tl-new">New</span><span class="kb-tl-title">Find and replace</span><span class="kb-tl-desc">Swap several words or phrases at once, with match case and whole word options. Handy as a starting point for new pages.</span><span class="kb-tl-go">Open the tool →</span></a>
