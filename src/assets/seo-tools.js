@@ -350,4 +350,76 @@
     };
     sg.addEventListener('input', gen); sg.addEventListener('change', gen); gen();
   }
+
+  /* ---------- Markdown to plain text ---------- */
+  var mdt = $('kb-md-tool');
+  if (mdt) {
+    var mdConv = function (src, o) {
+      var lines = src.replace(/\r\n?/g, '\n').split('\n'), out = [], inCode = false, n = 0;
+      var inline = function (t) {
+        t = t.replace(/!\[([^\]]*)\]\(([^)\s]+)[^)]*\)/g, function (m, alt) { return alt; });
+        t = t.replace(/\[([^\]]+)\]\(([^)\s]+)[^)]*\)/g, function (m, txt, url) {
+          if (o.links === 'url' && !/^#/.test(url) && txt !== url) return txt + ' (' + url + ')';
+          if (o.links === 'urlonly') return url;
+          return txt;
+        });
+        t = t.replace(/<(https?:\/\/[^>]+)>/g, '$1');
+        t = t.replace(/`([^`]+)`/g, '$1');
+        t = t.replace(/(\*\*|__)(?=\S)([\s\S]*?\S)\1/g, '$2');
+        t = t.replace(/(^|[^\w*])\*(?=\S)([^*]*?\S)\*/g, '$1$2').replace(/(^|[^\w_])_(?=\S)([^_]*?\S)_(?!\w)/g, '$1$2');
+        t = t.replace(/~~(?=\S)([\s\S]*?\S)~~/g, '$1');
+        t = t.replace(/<\/?[a-z][^>]*>/gi, '');
+        t = t.replace(/\\([\\`*_{}\[\]()#+\-.!>|])/g, '$1');
+        return t;
+      };
+      for (var i = 0; i < lines.length; i++) {
+        var l = lines[i], m;
+        if (/^\s*(```|~~~)/.test(l)) { inCode = !inCode; continue; }
+        if (inCode) { out.push(l); continue; }
+        if (/^\s*([-*_])(\s*\1){2,}\s*$/.test(l)) { out.push(o.rules ? '----------' : ''); continue; }
+        if (/^\s*\|?\s*:?-{3,}:?\s*(\|\s*:?-{3,}:?\s*)*\|?\s*$/.test(l)) continue;
+        if (/^\s*\|.*\|\s*$/.test(l)) {
+          var cells = l.trim().replace(/^\||\|$/g, '').split('|').map(function (c) { return inline(c.trim()); });
+          out.push(cells.join(o.table === 'tab' ? '\t' : ' | ')); continue;
+        }
+        if ((m = l.match(/^\s{0,3}(#{1,6})\s+(.*?)\s*#*\s*$/))) {
+          var h = inline(m[2]); if (o.caps && m[1].length <= 2) h = h.toUpperCase();
+          if (out.length && out[out.length - 1] !== '') out.push('');
+          out.push(h); if (o.gap) out.push(''); continue;
+        }
+        if (i + 1 < lines.length && l.trim() && /^\s*(=+|-+)\s*$/.test(lines[i + 1]) && !/^\s*[-*+]\s/.test(l)) {
+          var h2 = inline(l.trim()); if (o.caps) h2 = h2.toUpperCase(); out.push(h2); i++; if (o.gap) out.push(''); continue;
+        }
+        l = l.replace(/^(\s*>\s?)+/, '');
+        if ((m = l.match(/^(\s*)[-*+]\s+\[([ xX])\]\s+(.*)$/))) { out.push(m[1] + (m[2] === ' ' ? '☐ ' : '☑ ') + inline(m[3])); continue; }
+        if ((m = l.match(/^(\s*)[-*+]\s+(.*)$/))) {
+          var ind = m[1].replace(/\t/g, '    ').length >= 2 ? '   ' : '';
+          out.push(ind + (o.bullet === 'none' ? '' : o.bullet + ' ') + inline(m[2])); continue;
+        }
+        if ((m = l.match(/^(\s*)(\d+)[.)]\s+(.*)$/))) { out.push(m[1] + (o.nums ? m[2] + '. ' : '') + inline(m[3])); continue; }
+        out.push(inline(l.replace(/\s{2,}$/, '')));
+      }
+      var txt = out.join('\n');
+      if (o.join) txt = txt.replace(/([^\n])\n(?![\n•\-–☐☑ \d])/g, '$1 ');
+      return txt.replace(/\n{3,}/g, '\n\n').replace(/^\n+|\s+$/g, '');
+    };
+    var mdRun = function () {
+      var o = {
+        bullet: $('kb-md-bullet').value, links: $('kb-md-links').value, table: 'pipe',
+        caps: $('kb-md-caps').checked, nums: $('kb-md-nums').checked, gap: $('kb-md-gap').checked,
+        rules: false, join: $('kb-md-join').checked
+      };
+      var res = mdConv($('kb-md-in').value, o);
+      $('kb-md-out').value = res;
+      var ch = res.length, w = (res.match(/\S+/g) || []).length;
+      $('kb-md-count').innerHTML = '<strong>' + ch.toLocaleString('en-GB') + '</strong> characters · <strong>' + w.toLocaleString('en-GB') + '</strong> words' +
+        (ch > 1500 ? ' · too long for a Google Business Profile post (1,500)' : (ch > 750 ? ' · fits a Google post, too long for a profile description (750)' : (ch ? ' · fits a Google post and profile description' : '')));
+    };
+    var eg = $('kb-md-eg');
+    if (eg) eg.addEventListener('click', function () {
+      $('kb-md-in').value = '## Bouncy castle hire in Stockport\n\nLooking for **bouncy castle hire** for a birthday party? We deliver, set up and collect across *Stockport and Cheadle*.\n\n### Why book with us\n\n- All castles are **PIPA tested**\n- £5 million public liability insurance\n- Free delivery within 10 miles\n\n1. Pick your castle\n2. Check your date\n3. Book online\n\nSee our [full price list](https://www.example.co.uk/prices) or call us today.';
+      mdRun();
+    });
+    mdt.addEventListener('input', mdRun); mdt.addEventListener('change', mdRun); mdRun();
+  }
 })();
