@@ -1376,3 +1376,19 @@ nav input.nav-toggle {
 .faq summary{font-weight:700;cursor:pointer}
 .faq details p{margin:.6rem 0 0}
 .as-seen{font-size:.9rem;text-align:center;margin-top:2rem}
+
+/* Keep the header (and its services dropdown) above the main content box */
+body > header {
+  position: relative;
+  z-index: 5;
+}
+@media (min-width: 901px) {
+  nav ul.nav-links li.nav-dropdown > ul {
+    left: 0;
+    transform: translate(0, 10px);
+  }
+  nav ul.nav-links li.nav-dropdown:hover > ul,
+  nav ul.nav-links li.nav-dropdown:focus-within > ul {
+    transform: translate(0, 0);
+  }
+}
