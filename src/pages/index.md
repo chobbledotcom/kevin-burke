@@ -20,7 +20,7 @@ I'm Kevin Burke, a Manchester-based SEO and content writer. Event hire SEO is wh
 <div><strong>Since 2019</strong><span>my own business, after 4 years at BCN</span></div>
 <div><strong>100% recommend</strong><span>14 Facebook reviews</span></div>
 <div><strong>No contract</strong><span>month-to-month plans</span></div>
-<div><strong>9 free tools</strong><span>for hire businesses</span></div>
+<div><strong>11 free tools</strong><span>for hire businesses</span></div>
 </div>
 
 <p class="proof-cta"><a class="btn btn-primary" href="/free-website-check/">Get a free website check</a> <a class="btn btn-secondary" href="/testimonials/">Read the reviews</a></p>
