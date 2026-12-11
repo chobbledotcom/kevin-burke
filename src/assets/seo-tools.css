@@ -53,3 +53,13 @@
 .kb-days{display:flex;flex-wrap:wrap;gap:6px 14px;margin:.4rem 0}
 .kb-tool table{width:100%;margin:.6rem 0}
 .kb-tool .kb-mono{font-family:Consolas,Menlo,monospace;font-size:.9rem}
+
+/* Redirect map builder */
+.kb-rm-scroll{overflow-x:auto;max-height:520px;overflow-y:auto;border:1px solid #ddd;border-radius:6px;margin:12px 0}
+.kb-rm-scroll table{width:100%;border-collapse:collapse;font-size:14px}
+.kb-rm-scroll th,.kb-rm-scroll td{padding:8px 10px;border-bottom:1px solid #eee;text-align:left;vertical-align:top}
+.kb-rm-scroll th{position:sticky;top:0;background:#f6f6f6}
+.kb-rm-scroll td small{color:#777}
+.kb-rm-scroll select{min-width:200px;max-width:100%}
+.kb-rm-b{display:inline-block;font-size:12px;font-weight:600;padding:3px 8px;border-radius:999px;white-space:nowrap}
+.kb-rm-b.hi{background:#e3f4e8;color:#1d6b35}.kb-rm-b.mid{background:#fff3d6;color:#8a5a00}.kb-rm-b.none{background:#fde4e1;color:#a3261a}.kb-rm-b.same{background:#eee;color:#555}

@@ -422,4 +422,138 @@
     });
     mdt.addEventListener('input', mdRun); mdt.addEventListener('change', mdRun); mdRun();
   }
+  /* ---------- Redirect map builder ---------- */
+  var rm = $('kb-rm-tool');
+  if (rm) {
+    var STOP = { hire: 1, hires: 1, and: 1, the: 1, a: 1, of: 1, for: 1, to: 1, in: 1, html: 1, htm: 1, php: 1, aspx: 1, asp: 1, index: 1, page: 1, pages: 1, category: 1, categories: 1, product: 1, products: 1, item: 1, items: 1, p: 1, c: 1, www: 1, uk: 1, co: 1, com: 1, bouncy: 1, castle: 1, castles: 1, inflatable: 1, inflatables: 1, rental: 1, rentals: 1, area: 1, areas: 1, location: 1, locations: 1, town: 1, towns: 1, service: 1, services: 1, near: 1, me: 1 };
+    var rmPath = function (u) {
+      u = String(u).trim(); if (!u) return '';
+      var p;
+      try { var x = new URL(u, 'https://example.invalid'); p = x.pathname + (x.search || ''); } catch (e) { p = u; }
+      try { p = decodeURI(p); } catch (e) {}
+      if (p.charAt(0) !== '/') p = '/' + p;
+      return p;
+    };
+    var rmKey = function (p) { return p.toLowerCase().split('?')[0].replace(/\/(index)?\.(html?|php|aspx?)$/, '/').replace(/\.(html?|php|aspx?)$/, '').replace(/\/+$/, '') || '/'; };
+    var rmTok = function (p) { return rmKey(p).split(/[\/\-_.+ ]+/).filter(function (t) { return t && !STOP[t] && !/^\d+$/.test(t); }).map(function (t) { return t.length > 3 ? t.replace(/s$/, '') : t; }); };
+    var rmSame = function (a, b) { return a.split('?')[0].replace(/\/+$/, '') === b.split('?')[0].replace(/\/+$/, ''); };
+    var DF = {}, NDOC = 1;
+    var rmW = function (t) { return Math.log(1 + NDOC / (DF[t] || 1)); };
+    var rmLast = function (p) { var s = rmKey(p).split('/').filter(Boolean); return s.length ? s[s.length - 1] : ''; };
+    var bigr = function (s) { var o = {}; for (var i = 0; i < s.length - 1; i++) o[s.substr(i, 2)] = (o[s.substr(i, 2)] || 0) + 1; return o; };
+    var dice = function (a, b) { if (!a || !b) return 0; if (a === b) return 1; var A = bigr(a), B = bigr(b), n = 0, t = 0, k; for (k in A) { t += A[k]; if (B[k]) n += Math.min(A[k], B[k]); } for (k in B) t += B[k]; return t ? 2 * n / t : 0; };
+    var rmScore = function (o, n) {
+      if (rmSame(o, n)) return 1;
+      if (rmKey(o) === rmKey(n)) return 0.98;
+      var lo = rmLast(o).replace(/^\d+-?/, ''), ln = rmLast(n).replace(/^\d+-?/, '');
+      if (lo && lo === ln) return 0.95;
+      var a = rmTok(o), b = rmTok(n); if (!a.length || !b.length) return 0;
+      var sb = {}, wa = 0, wb = 0, ws = 0; b.forEach(function (t) { sb[t] = 1; wb += rmW(t); });
+      a.forEach(function (t) { var w = rmW(t); wa += w; if (sb[t]) ws += w; });
+      var tokS = (wa + wb) ? 2 * ws / (wa + wb) : 0;
+      return Math.min(0.94, 0.7 * tokS + 0.3 * dice(lo.replace(/[^a-z0-9]/g, ''), ln.replace(/[^a-z0-9]/g, '')));
+    };
+    var rmLines = function (id) { var seen = {}, out = []; $(id).value.split(/[\s,]+/).forEach(function (l) { var p = rmPath(l); if (p && !seen[p]) { seen[p] = 1; out.push(p); } }); return out; };
+    var rmRows = [], rmNew = [];
+    var rmBuild = function () {
+      var olds = rmLines('kb-rm-old'); rmNew = rmLines('kb-rm-new');
+      DF = {}; NDOC = olds.length + rmNew.length || 1;
+      olds.concat(rmNew).forEach(function (u) { var seen = {}; rmTok(u).forEach(function (t) { if (!seen[t]) { seen[t] = 1; DF[t] = (DF[t] || 0) + 1; } }); });
+      rmRows = olds.map(function (o) {
+        var best = '', bs = 0;
+        rmNew.forEach(function (n) { var s = rmScore(o, n); if (s > bs) { bs = s; best = n; } });
+        return { old: o, dest: bs >= 0.45 ? best : '', sug: best, score: bs };
+      });
+      rmRender();
+    };
+    var rmBadge = function (r) {
+      if (r.dest && rmSame(r.old, r.dest)) return '<span class="kb-rm-b same">Same URL</span>';
+      if (!r.dest) return '<span class="kb-rm-b none">Choose</span>';
+      if (r.manual) return '<span class="kb-rm-b hi">Your choice</span>';
+      return r.score >= 0.75 ? '<span class="kb-rm-b hi">Good match</span>' : '<span class="kb-rm-b mid">Check this</span>';
+    };
+    var rmRender = function () {
+      var wrap = $('kb-rm-table');
+      if (!rmRows.length) { wrap.innerHTML = '<p class="kb-count">Paste your old and new URLs above, then press Match URLs.</p>'; $('kb-rm-out').value = ''; $('kb-rm-sum').innerHTML = ''; return; }
+      var opts = function (sel) { return '<option value="">Choose a page…</option>' + rmNew.map(function (n) { return '<option value="' + esc(n) + '"' + (n === sel ? ' selected' : '') + '>' + esc(n) + '</option>'; }).join(''); };
+      wrap.innerHTML = '<div class="kb-rm-scroll"><table><thead><tr><th>Old URL</th><th>Redirect to</th><th>Match</th></tr></thead><tbody>' +
+        rmRows.map(function (r, i) { return '<tr><td class="kb-mono">' + esc(r.old) + (!r.dest && r.sug ? '<br><small>Closest: ' + esc(r.sug) + '</small>' : '') + '</td><td><select data-rm="' + i + '">' + opts(r.dest) + '</select></td><td>' + rmBadge(r) + '</td></tr>'; }).join('') + '</tbody></table></div>';
+      wrap.querySelectorAll('select[data-rm]').forEach(function (s) { s.addEventListener('change', function () { var r = rmRows[+s.getAttribute('data-rm')]; r.dest = s.value; r.manual = true; rmRender(); }); });
+      rmOut();
+    };
+    var rmOut = function () {
+      var fmt = $('kb-rm-fmt').value, dom = $('kb-rm-dom').value.trim().replace(/\/+$/, '');
+      var rules = rmRows.filter(function (r) { return r.dest && !rmSame(r.old, r.dest); });
+      var pk = function (u) { return u.split('?')[0].replace(/\/+$/, '') || '/'; };
+      var map = {}; rules.forEach(function (r) { map[pk(r.old)] = r.dest; });
+      var chains = 0;
+      rules.forEach(function (r) { var d = r.dest, hops = 0; while (map[pk(d)] && hops < 5) { d = map[pk(d)]; hops++; } if (hops) { chains++; r.final = d; } else r.final = r.dest; });
+      var to = function (p) { return dom ? dom + p : p; };
+      var lines = rules.map(function (r) {
+        var o = r.old, d = to(r.final);
+        if (fmt === 'htaccess') return 'Redirect 301 ' + o.replace(/ /g, '%20') + ' ' + d.replace(/ /g, '%20');
+        if (fmt === 'nginx') return 'location = ' + o.split('?')[0] + ' { return 301 ' + d + '; }';
+        if (fmt === 'netlify') return o + '  ' + d + '  301';
+        return '"' + o.replace(/"/g, '""') + '","' + d.replace(/"/g, '""') + '"';
+      });
+      if (fmt === 'csv') lines.unshift('old_url,new_url');
+      $('kb-rm-out').value = lines.join('\n');
+      var none = rmRows.filter(function (r) { return !r.dest; }).length, same = rmRows.length - rules.length - none;
+      var home = rules.filter(function (r) { return pk(r.final) === '/'; }).length;
+      var tips = [];
+      tips.push('<li class="good">' + rules.length + ' redirect' + (rules.length === 1 ? '' : 's') + ' ready' + (same ? ', and ' + same + ' URL' + (same === 1 ? ' that stays' : 's that stay') + ' the same' : '') + '.</li>');
+      if (none) tips.push('<li>' + none + ' old URL' + (none === 1 ? ' has' : 's have') + ' no match yet. Pick the closest page for each, so visitors and Google don\'t hit a dead end.</li>');
+      if (home > 2) tips.push('<li>' + home + ' old pages point at your home page. Google treats lots of redirects to the home page like missing pages, so point each one to the most similar page instead.</li>');
+      if (chains) tips.push('<li>' + chains + ' redirect' + (chains === 1 ? '' : 's') + ' would have gone through another redirect. I\'ve pointed ' + (chains === 1 ? 'it' : 'them') + ' straight to the final page.</li>');
+      if (fmt === 'htaccess' && rules.some(function (r) { return r.old.indexOf('?') > -1; })) tips.push('<li>Some old URLs have a "?" part. A plain Redirect line ignores that, so ask your developer to use RewriteRule for those.</li>');
+      $('kb-rm-sum').innerHTML = '<ul class="kb-tips">' + tips.join('') + '</ul>';
+    };
+    $('kb-rm-go').addEventListener('click', rmBuild);
+    $('kb-rm-fmt').addEventListener('change', rmOut);
+    $('kb-rm-dom').addEventListener('input', rmOut);
+    $('kb-rm-eg').addEventListener('click', function () {
+      $('kb-rm-old').value = ['/', '/bouncy-castles.php', '/product/112/disco-dome-castle', '/product/118/princess-castle-12x15', '/category/4/soft-play', '/bouncy-castle-hire-stockport.html', '/bouncy-castle-hire-cheadle.html', '/contact-us.php', '/terms.php', '/gallery.php'].join('\n');
+      $('kb-rm-new').value = ['/', '/bouncy-castles/', '/bouncy-castles/disco-dome/', '/bouncy-castles/princess-castle/', '/soft-play/', '/areas/stockport/', '/areas/cheadle/', '/contact/', '/terms-and-conditions/', '/reviews/'].join('\n');
+      rmBuild();
+    });
+    $('kb-rm-dl').addEventListener('click', function () {
+      var fmt = $('kb-rm-fmt').value, ext = { csv: 'csv', htaccess: 'txt', nginx: 'conf', netlify: 'txt' }[fmt];
+      var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([$('kb-rm-out').value], { type: 'text/plain' }));
+      a.download = (fmt === 'netlify' ? '_redirects' : 'redirects') + (fmt === 'netlify' ? '' : '.' + ext); a.click();
+    });
+    rmRender();
+  }
+
+  /* ---------- Bouncy castle profit calculator ---------- */
+  var pc = $('kb-pc-tool');
+  if (pc) {
+    var gbp2 = function (n) { return (n < 0 ? '-£' : '£') + Math.abs(Math.round(n)).toLocaleString('en-GB'); };
+    var v = function (id) { return Math.max(0, parseFloat($(id).value) || 0); };
+    var pcRun = function () {
+      var buy = v('kb-pc-buy'), life = Math.max(1, v('kb-pc-life')), price = v('kb-pc-price'), hires = v('kb-pc-hires');
+      var perHire = v('kb-pc-fuel') + v('kb-pc-clean') + v('kb-pc-staff');
+      var yearly = v('kb-pc-pipa') + v('kb-pc-ins') + v('kb-pc-repair');
+      var contrib = price - perHire;
+      var cash = hires * contrib - yearly;
+      var dep = buy / life, profit = cash - dep, lifetime = cash * life - buy;
+      var payHires = contrib > 0 ? Math.ceil((buy + yearly) / contrib) : null;
+      var payYears = cash > 0 ? buy / cash : null;
+      var out = '<div class="kb-cards">' +
+        '<div><span>Left from each hire</span><b>' + gbp2(contrib) + '</b><small>after fuel, cleaning and staff</small></div>' +
+        '<div class="hl"><span>Profit a year</span><b>' + gbp2(profit) + '</b><small>after yearly costs and ' + gbp2(dep) + ' wear on the castle</small></div>' +
+        '<div class="hl"><span>Pays for itself after</span><b>' + (payHires ? payHires + ' hires' : 'Never') + '</b><small>' + (payYears ? (payYears < 1 ? 'within the first year' : 'about ' + payYears.toFixed(1) + ' years at this rate') : 'costs are higher than the hire price') + '</small></div>' +
+        '<div><span>Over ' + life + ' year' + (life === 1 ? '' : 's') + '</span><b>' + gbp2(lifetime) + '</b><small>total profit from this castle</small></div></div>';
+      var tips = [];
+      if (contrib <= 0) tips.push('<li>Each hire costs more than you charge. Check your delivery charge and hire price.</li>');
+      else {
+        tips.push('<li class="good">Once your yearly costs are covered, every extra booking adds about ' + gbp2(contrib) + ' profit.</li>');
+        var be = Math.ceil(yearly / contrib);
+        if (hires < be) tips.push('<li>You need about ' + be + ' hires a year just to cover the yearly costs, before the castle has paid for itself.</li>');
+        var ten = Math.round(hires * 0.1) * contrib;
+        if (hires >= 10) tips.push('<li>Ten per cent more bookings (' + Math.round(hires * 0.1) + ' hires) would add about ' + gbp2(ten) + ' a year from this castle alone.</li>');
+      }
+      $('kb-pc-out').innerHTML = out + '<ul class="kb-tips">' + tips.join('') + '</ul>';
+    };
+    pc.addEventListener('input', pcRun); pcRun();
+  }
 })();
