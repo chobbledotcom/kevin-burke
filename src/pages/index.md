@@ -88,5 +88,3 @@ I also take on businesses outside events. If you have a local service business t
 {"@type":"Question","name":"What does the free website check include?","acceptedAnswer":{"@type":"Answer","text":"I look at your site and Google listing and send you a short list of the changes I'd make first, in plain English. There's no obligation."} }
 ]}
 </script>
-
-<p class="as-seen"><a href="https://www.designrush.com/agency/search-engine-optimization">As seen on DesignRush</a></p>
