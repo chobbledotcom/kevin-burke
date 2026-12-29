@@ -1,17 +1,65 @@
 <!doctype html>
 <html lang="en">
   <head>
-    <!-- Google tag (gtag.js) -->
-    <script async src="https://www.googletagmanager.com/gtag/js?id=G-6Q194S0SYB"></script>
+    <!-- Google Analytics, loaded only after cookie consent -->
     <script>
-      window.dataLayer = window.dataLayer || [];
-      function gtag(){dataLayer.push(arguments);}
-      gtag('js', new Date());
-      gtag('config', 'G-6Q194S0SYB', { send_page_view: false });
-      // The site uses Turbo, so record a page view on every Turbo page load (including the first).
-      document.addEventListener('turbo:load', function () {
-        gtag('event', 'page_view', { page_location: location.href, page_title: document.title });
-      });
+      (function () {
+        var ID = 'G-6Q194S0SYB', K = 'cookie_consent';
+        function get() { try { return localStorage.getItem(K); } catch (e) { return null; } }
+        function set(v) { try { localStorage.setItem(K, v); } catch (e) {} }
+        function pv() { if (window.__gaOn) gtag('event', 'page_view', { page_location: location.href, page_title: document.title }); }
+        function ga() {
+          if (window.__gaOn) return;
+          window.__gaOn = 1;
+          window.dataLayer = window.dataLayer || [];
+          window.gtag = function () { dataLayer.push(arguments); };
+          gtag('js', new Date());
+          gtag('config', ID, { send_page_view: false });
+          var s = document.createElement('script');
+          s.async = true;
+          s.src = 'https://www.googletagmanager.com/gtag/js?id=' + ID;
+          document.head.appendChild(s);
+        }
+        function clear() {
+          var h = location.hostname.replace(/^www\./, '');
+          document.cookie.split(';').forEach(function (c) {
+            var n = c.split('=')[0].trim();
+            if (/^_ga/.test(n)) ['', '.' + h, h].forEach(function (d) {
+              document.cookie = n + '=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/' + (d ? '; domain=' + d : '');
+            });
+          });
+        }
+        function bar() {
+          if (document.getElementById('cc-bar')) return;
+          var d = document.createElement('div');
+          d.id = 'cc-bar';
+          d.setAttribute('role', 'region');
+          d.setAttribute('aria-label', 'Cookie choice');
+          d.setAttribute('data-turbo-permanent', '');
+          d.innerHTML = '<p>Can we use Google Analytics cookies to see how people find and use this site? They are only set if you accept.</p><div><button type="button" data-cc="y">Accept</button><button type="button" data-cc="n">Reject</button></div>';
+          d.addEventListener('click', function (e) {
+            var v = e.target.getAttribute('data-cc');
+            if (!v) return;
+            set(v); d.remove();
+            if (v === 'y') { ga(); pv(); } else { clear(); }
+          });
+          document.body.appendChild(d);
+        }
+        function link() {
+          var f = document.querySelector('footer');
+          if (!f || document.getElementById('cc-link')) return;
+          var p = document.createElement('p'); p.className = 'cc-p';
+          var a = document.createElement('a'); a.id = 'cc-link'; a.href = '#'; a.textContent = 'Cookie settings';
+          a.addEventListener('click', function (e) { e.preventDefault(); bar(); });
+          p.appendChild(a); f.appendChild(p);
+        }
+        var st = document.createElement('style');
+        st.textContent = '#cc-bar{position:fixed;left:16px;right:16px;bottom:16px;z-index:9999;max-width:560px;margin:0 auto;background:#1f2430;color:#fff;border-radius:12px;padding:14px 16px;box-shadow:0 6px 24px rgba(0,0,0,.25);font:15px/1.45 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}#cc-bar p{margin:0 0 10px;color:#fff}#cc-bar div{display:flex;gap:10px}#cc-bar button{flex:1;padding:9px 12px;border-radius:8px;border:2px solid #fff;background:#fff;color:#1f2430;font:600 15px system-ui,sans-serif;cursor:pointer}.cc-p{text-align:center;font-size:.85em;margin:8px 0}';
+        document.head.appendChild(st);
+        if (get() === 'y') ga();
+        // Turbo swaps the page body on each visit, so re-check the banner, footer link and page view on every load.
+        document.addEventListener('turbo:load', function () { if (!get()) bar(); link(); pv(); });
+      })();
     </script>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
