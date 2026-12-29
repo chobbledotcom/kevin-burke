@@ -36,7 +36,7 @@
           d.setAttribute('role', 'region');
           d.setAttribute('aria-label', 'Cookie choice');
           d.setAttribute('data-turbo-permanent', '');
-          d.innerHTML = '<p>Can we use Google Analytics cookies to see how people find and use this site? They are only set if you accept.</p><div><button type="button" data-cc="y">Accept</button><button type="button" data-cc="n">Reject</button></div>';
+          d.innerHTML = '<p>Can we use Google Analytics cookies to see how people find and use this site? They are only set if you accept. <a href="/privacy/" style="color:#fff;text-decoration:underline">Privacy policy</a></p><div><button type="button" data-cc="y">Accept</button><button type="button" data-cc="n">Reject</button></div>';
           d.addEventListener('click', function (e) {
             var v = e.target.getAttribute('data-cc');
             if (!v) return;
